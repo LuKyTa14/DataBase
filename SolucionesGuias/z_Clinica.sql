@@ -1,0 +1,183 @@
+/* BD 2024 - Solución Guía 5 */
+/* Tablas de orden 1 */
+CREATE TABLE PROVINCIA (
+   COD_PROVINCIA         SMALLINT                NOT NULL,
+   NOM_PROVINCIA        VARCHAR(30)             NOT NULL,
+   CONSTRAINT PK_PROVINCIA PRIMARY KEY (COD_PROVINCIA)
+);
+CREATE TABLE SECCION (
+   coD_SECCION           SMALLINT                NOT NULL,
+   NOM_SECCION          VARCHAR(30)             NOT NULL,
+   CONSTRAINT PK_SECCION PRIMARY KEY (coD_SECCION)
+);
+CREATE TABLE CARGO (
+   coD_CARGO             SMALLINT                NOT NULL,
+   NOM_CARGO            VARCHAR(30)             NOT NULL,
+   CONSTRAINT PK_CARGO PRIMARY KEY (coD_CARGO)
+);
+CREATE TABLE ESPECIALIDAD (
+   coD_ESPECIALIDAD      SMALLINT                NOT NULL,
+   NOM_ESPECIALIDAD     VARCHAR(40)             NOT NULL,
+   CONSTRAINT PK_ESPECIALIDAD PRIMARY KEY (coD_ESPECIALIDAD)
+);
+
+/* Tablas de orden 2 */
+
+CREATE TABLE LOCALIDAD (
+   coD_PROVINCIA         SMALLINT                NOT NULL,
+   coD_LOCALIDAD         SMALLINT                NOT NULL,
+   NOM_LOCALIDAD        VARCHAR(40)             NOT NULL,
+   CONSTRAINT PK_LOCALIDAD PRIMARY KEY (coD_PROVINCIA, coD_LOCALIDAD),
+   CONSTRAINT FK_LOCALIDAD_PROVINCIA FOREIGN KEY (coD_PROVINCIA)
+      REFERENCES PROVINCIA (coD_PROVINCIA)
+);
+
+CREATE TABLE SECTOR (
+   coD_SECCION           SMALLINT                NOT NULL,
+   coD_SECTOR            SMALLINT                NOT NULL,
+   NOM_SECTOR           VARCHAR(30)             NOT NULL,
+   CONSTRAINT PK_SECTOR PRIMARY KEY (coD_SECCION, coD_SECTOR),
+   CONSTRAINT FK_SECTOR_SECCION FOREIGN KEY (coD_SECCION)
+      REFERENCES SECCION (coD_SECCION)
+);
+
+/* Tablas de orden 3 */
+CREATE TABLE PERSONA (
+   TIPODOC              VARCHAR(10)             NOT NULL DEFAULT 'DNI' CHECK (TIPODOC IN ('DNI','LC','PASAPORTE','OTRO')),
+   NRODOC               INTEGER                 NOT NULL,
+   SEXO                 VARCHAR(1)              NOT NULL,
+   D_PROVINCIA_V        SMALLINT                NOT NULL,
+   cod_LOCALIDAD_V       SMALLINT                NOT NULL,
+   cod_PROVINCIA_N       SMALLINT                NULL,
+   cod_LOCALIDAD_N       SMALLINT                NULL,
+   TIPODOC_P           VARCHAR(10)              NULL,
+   NRODOC_P             INTEGER                 NULL,
+   SEXO_P               VARCHAR(1)              NULL,
+   TIPODOC_M            VARCHAR(10)              NULL,
+   NRODOC_M             INTEGER                 NULL,
+   SEXO_M               VARCHAR(1)              NULL,
+   APENOM               VARCHAR(40)             NOT NULL,
+   DOMICILIO            VARCHAR(50)             NULL,
+   FENACI               DATE                    NULL,
+   CONSTRAINT PK_PERSONA PRIMARY KEY (TIPODOC, NRODOC, SEXO),
+   CONSTRAINT FK_PERSONA_LOCALIDAD_NAC FOREIGN KEY (cod_PROVINCIA_N, cod_LOCALIDAD_N)
+      REFERENCES LOCALIDAD (cod_PROVINCIA, cod_LOCALIDAD),
+	CONSTRAINT FK_PERSONA_PADRE FOREIGN KEY (TIPODOC_P, NRODOC_P, SEXO_P)
+      REFERENCES PERSONA (TIPODOC, NRODOC, SEXO),
+	CONSTRAINT FK_PERSONA_MADRE FOREIGN KEY (TIPODOC_M, NRODOC_M, SEXO_M)
+      REFERENCES PERSONA (TIPODOC, NRODOC, SEXO),
+	CONSTRAINT FK_PERSONA_FK4_LOCALIDAD_VIVE FOREIGN KEY (D_PROVINCIA_V, cod_LOCALIDAD_V)
+      REFERENCES LOCALIDAD (cod_PROVINCIA, cod_LOCALIDAD)
+);
+
+/* ***************************************************************************************  */
+/* Las FK de persona --> persona fueron creadas en la misma instrucción CREATE             */
+/* Otra alternativa es, tal como se indico en clase, generarlas con una instruccion aparte */ 
+/* A modo de ejemplo, se rompen (drop) y vuelven a crear:                                   */
+/* ***************************************************************************************  */
+ALTER TABLE PERSONA DROP CONSTRAINT FK_PERSONA_PADRE;
+ALTER TABLE PERSONA DROP CONSTRAINT FK_PERSONA_MADRE;
+
+ALTER TABLE PERSONA ADD CONSTRAINT FK_PERSONA_PADRE FOREIGN KEY (TIPODOC_P, NRODOC_P, SEXO_P)
+      REFERENCES PERSONA (TIPODOC, NRODOC, SEXO);
+ALTER TABLE PERSONA ADD CONSTRAINT FK_PERSONA_mADRE FOREIGN KEY (TIPODOC_M, NRODOC_M, SEXO_M)
+      REFERENCES PERSONA (TIPODOC, NRODOC, SEXO);
+
+
+
+/* Tablas de orden 4 */	
+
+CREATE TABLE EMPLEADO (
+   COD_EMPLEADO          INTEGER                 NOT NULL,
+   TIPODOC              VARCHAR(10)              NOT NULL,
+   NRODOC               INTEGER                 NOT NULL,
+   SEXO                 VARCHAR(1)              NOT NULL,
+   FEINGRESO            DATE                    NOT NULL,
+   CONSTRAINT PK_EMPLEADO PRIMARY KEY (COD_EMPLEADO),
+   CONSTRAINT FK_EMPLEADO_PERSONA FOREIGN KEY (TIPODOC, NRODOC, SEXO)
+      REFERENCES PERSONA (TIPODOC, NRODOC, SEXO),
+      constraint UK_EMPLEADO_PERSONA unique (TIPODOC,NRODOC,SEXO)
+);
+CREATE TABLE MEDICO (
+   MATRICULA            SMALLINT                NOT NULL,
+   cod_ESPECIALIDAD      SMALLINT                NOT NULL,
+   TIPODOC              VARCHAR(10)              NOT NULL,
+   NRODOC               INTEGER                 NOT NULL,
+   SEXO                 VARCHAR(1)              NOT NULL,
+   CONSTRAINT PK_MEDICO PRIMARY KEY (MATRICULA),
+   CONSTRAINT FK_MEDICO_ESPECIALIDAD FOREIGN KEY (cod_ESPECIALIDAD)
+      REFERENCES ESPECIALIDAD (cod_ESPECIALIDAD),
+	   CONSTRAINT FK_MEDICO_PERSONA FOREIGN KEY (TIPODOC, NRODOC, SEXO)
+      REFERENCES PERSONA (TIPODOC, NRODOC, SEXO),
+      
+      constraint UK_medico_persona unique (TIPODOC,NRODOC,SEXO)
+);
+  
+
+/* Tablas de orden 5 */	  
+	  
+CREATE TABLE SALA (
+   cod_SECCION           SMALLINT                NOT NULL,
+   cod_SECTOR            SMALLINT                NOT NULL,
+   NRO_SALA             SMALLINT                NOT NULL,
+   cod_ESPECIALIDAD      SMALLINT                NOT NULL,
+   cod_EMPLEADO          INTEGER                 NOT NULL,
+   NOM_SALA             VARCHAR(30)             NULL,
+   CAPACIDAD            SMALLINT                NULL,
+   CONSTRAINT PK_SALA PRIMARY KEY (cod_SECCION, cod_SECTOR, NRO_SALA),
+   CONSTRAINT FK_SALA_SECTOR FOREIGN KEY (cod_SECCION, cod_SECTOR)
+      REFERENCES SECTOR (cod_SECCION, cod_SECTOR),
+   CONSTRAINT FK_SALA_EMPLEADO FOREIGN KEY (cod_EMPLEADO)
+      REFERENCES EMPLEADO (cod_EMPLEADO),
+	CONSTRAINT FK_SALA_ESPECIALIDAD FOREIGN KEY (cod_ESPECIALIDAD)
+      REFERENCES ESPECIALIDAD (cod_ESPECIALIDAD)
+);
+
+/* Tablas de orden 6 */
+CREATE TABLE ASIGNACION (
+   cod_ASIGNACION        INTEGER                 NOT NULL,
+   MATRICULA            SMALLINT                NOT NULL,
+   TIPODOC              VARCHAR(10)              NOT NULL,
+   NRODOC               INTEGER                 NOT NULL,
+   SEXO                 VARCHAR(1)              NOT NULL,
+   cod_SECCION           SMALLINT                NOT NULL,
+   cod_SECTOR            SMALLINT                NOT NULL,
+   NRO_SALA             SMALLINT                NOT NULL,
+   cod_EMPLEADO          INTEGER                 NOT NULL,
+   FEASIGNA             DATE                    NOT NULL,
+   FESALIDA             DATE                    NULL,
+   CONSTRAINT PK_ASIGNACION PRIMARY KEY (cod_ASIGNACION),
+   CONSTRAINT FK_ASIGNACION_PERSONA FOREIGN KEY (TIPODOC, NRODOC, SEXO)
+      REFERENCES PERSONA (TIPODOC, NRODOC, SEXO),
+	  CONSTRAINT FK_ASIGNACION_SALA FOREIGN KEY (cod_SECCION, cod_SECTOR, NRO_SALA)
+      REFERENCES SALA (cod_SECCION, cod_SECTOR, NRO_SALA),
+	  CONSTRAINT FK_ASIGNACION_EMPLEADO FOREIGN KEY (cod_EMPLEADO)
+      REFERENCES EMPLEADO (cod_EMPLEADO),
+	  CONSTRAINT FK_ASIGNACION_MEDICO FOREIGN KEY (MATRICULA)
+      REFERENCES MEDICO (MATRICULA)
+);
+
+
+CREATE TABLE HISTORIAL (
+   cod_EMPLEADO          INTEGER              NOT NULL,
+   FECHAINICIO          DATE                 NOT NULL,
+   cod_CARGO             SMALLINT             NOT NULL,
+   FECHAFIN             DATE                 NULL,
+   CONSTRAINT PK_HISTORIAL PRIMARY KEY (cod_EMPLEADO, FECHAINICIO),
+   CONSTRAINT FK_HISTORIAL_CARGO FOREIGN KEY (cod_CARGO)
+      REFERENCES CARGO (cod_CARGO),
+   CONSTRAINT FK_HISTORIAL_EMPLEADO FOREIGN KEY (cod_EMPLEADO)
+      REFERENCES EMPLEADO (cod_EMPLEADO)	  
+);
+
+CREATE TABLE TRABAJA_EN (
+   cod_EMPLEADO          INTEGER              NOT NULL,
+   cod_SECCION           SMALLINT             NOT NULL,
+   cod_SECTOR            SMALLINT             NOT NULL,
+   NRO_SALA             SMALLINT             NOT NULL,
+   CONSTRAINT PK_TRABAJA_EN PRIMARY KEY (cod_SECCION, cod_SECTOR, cod_EMPLEADO, NRO_SALA),
+   CONSTRAINT FK_TRABAJA_EMPLEADO FOREIGN KEY (cod_EMPLEADO)
+      REFERENCES EMPLEADO (cod_EMPLEADO),
+   CONSTRAINT FK_TRABAJA_SALA FOREIGN KEY (cod_SECCION, cod_SECTOR, NRO_SALA)
+      REFERENCES SALA (cod_SECCION, cod_SECTOR, NRO_SALA)
+);
